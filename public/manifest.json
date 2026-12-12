@@ -1,0 +1,18 @@
+{
+  "name": "墨词 AnkiVocab - AI 智能背单词",
+  "short_name": "墨词 Anki",
+  "description": "仿照 Anki 的 AI 背单词应用：智能粘贴解析、AI 生成例句与同义词、浏览器发音、SM-2 间隔重复、Google 账号多端同步",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
