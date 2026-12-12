@@ -68,6 +68,7 @@ export interface AIConfig {
 
 export interface AppSettings {
   accent: "en-US" | "en-GB";
+  speechEngine: "auto" | "browser" | "online";
   speechRate: number;
   autoPlayAudio: boolean;
   showPhoneticOnFront: boolean;
@@ -104,6 +105,7 @@ export interface EnrichedWordPayload {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   accent: "en-US",
+  speechEngine: "auto",
   speechRate: 0.95,
   autoPlayAudio: true,
   showPhoneticOnFront: false,

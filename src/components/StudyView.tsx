@@ -89,12 +89,20 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
   const [speechAvailable, setSpeechAvailable] = useState(true);
 
   const lastAutoSpokenCardId = useRef<string | null>(null);
+  const hasUserInteracted = useRef<boolean>(false);
 
   useEffect(() => {
     setSpeechAvailable(isSpeechSupported());
+    const markInteracted = () => {
+      hasUserInteracted.current = true;
+    };
+    window.addEventListener("pointerdown", markInteracted, { once: true });
+    window.addEventListener("keydown", markInteracted, { once: true });
     // Tick every 30s so due learning cards refresh smoothly
     const timer = setInterval(() => setNowTick(Date.now()), 30000);
     return () => {
+      window.removeEventListener("pointerdown", markInteracted);
+      window.removeEventListener("keydown", markInteracted);
       clearInterval(timer);
       stopSpeaking();
     };
@@ -159,24 +167,26 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
   const handleSpeak = useCallback(
     (text: string, targetId: string) => {
       if (!text.trim()) return;
+      hasUserInteracted.current = true;
       speakEnglish(text, {
         accent: settings.accent,
         rate: settings.speechRate,
+        engine: settings.speechEngine,
         onStart: () => setSpeakingTarget(targetId),
         onEnd: () => setSpeakingTarget((curr) => (curr === targetId ? null : curr)),
       });
     },
-    [settings.accent, settings.speechRate]
+    [settings.accent, settings.speechRate, settings.speechEngine]
   );
 
-  // Auto-play pronunciation when switching to a new card
+  // Auto-play pronunciation when switching to a new card (only after first user gesture on mobile)
   useEffect(() => {
     if (!currentCard) return;
     if (lastAutoSpokenCardId.current !== currentCard.id) {
       lastAutoSpokenCardId.current = currentCard.id;
       setRevealed(false);
       setEnrichError(null);
-      if (settings.autoPlayAudio && speechAvailable) {
+      if (settings.autoPlayAudio && speechAvailable && hasUserInteracted.current) {
         handleSpeak(currentCard.word, "word");
       }
     }

@@ -386,6 +386,7 @@ export function LibraryView({ onStartStudyDeck }: LibraryViewProps) {
                           speakEnglish(card.word, {
                             accent: settings.accent,
                             rate: settings.speechRate,
+                            engine: settings.speechEngine,
                           })
                         }
                         className="p-1 rounded-full text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60"

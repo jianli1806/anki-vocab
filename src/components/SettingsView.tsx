@@ -439,12 +439,42 @@ export function SettingsView() {
               speakEnglish("Resilient learners build lasting habits every single day.", {
                 accent: settings.accent,
                 rate: settings.speechRate,
+                engine: settings.speechEngine,
               })
             }
             className="px-3 py-1 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"
           >
             试听朗读
           </button>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-500 mb-1.5">发音引擎</label>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                ["auto", "智能模式 (推荐)"],
+                ["online", "在线真人发音"],
+                ["browser", "浏览器内置 TTS"],
+              ] as const
+            ).map(([eng, label]) => (
+              <button
+                key={eng}
+                type="button"
+                onClick={() => updateSettings({ speechEngine: eng })}
+                className={`py-2 px-1 text-xs font-medium rounded-xl border ${
+                  (settings.speechEngine || "auto") === eng
+                    ? "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-400 text-indigo-700 dark:text-indigo-300"
+                    : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-slate-400 mt-1">
+            智能模式会在设备无本地英文语音或 Chrome 发音异常时，自动切换在线真人发音。
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
