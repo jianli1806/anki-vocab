@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { callAIJson } from "@/lib/ai-client";
 import { AIConfig } from "@/types/vocab";
 
+export const maxDuration = 60;
+
 interface ParseRequestBody {
   rawText: string;
   aiConfig?: AIConfig;

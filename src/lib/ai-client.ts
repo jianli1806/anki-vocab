@@ -7,6 +7,24 @@ export interface ResolvedAIConfig {
   model: string;
 }
 
+const DEFAULT_GEMINI_MODEL = "gemini-flash-lite-latest";
+
+const DEPRECATED_GEMINI_MODELS = new Set([
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-exp",
+  "gemini-1.5-flash",
+  "gemini-1.5-pro",
+]);
+
+function normalizeGeminiModel(model?: string): string {
+  const trimmed = model?.trim();
+  if (!trimmed || DEPRECATED_GEMINI_MODELS.has(trimmed.toLowerCase())) {
+    return DEFAULT_GEMINI_MODEL;
+  }
+  return trimmed;
+}
+
 export function getServerAIStatus(): {
   configured: boolean;
   provider: "gemini" | "openai" | null;
@@ -27,14 +45,14 @@ export function getServerAIStatus(): {
     return {
       configured: true,
       provider: "gemini",
-      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+      model: normalizeGeminiModel(process.env.GEMINI_MODEL),
     };
   }
   if (hasGemini) {
     return {
       configured: true,
       provider: "gemini",
-      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+      model: normalizeGeminiModel(process.env.GEMINI_MODEL),
     };
   }
   if (hasOpenAI) {
@@ -56,7 +74,7 @@ export function resolveAIConfig(clientConfig?: AIConfig): ResolvedAIConfig {
       provider: "gemini",
       apiKey: userKey,
       baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-      model: clientConfig?.model?.trim() || "gemini-2.5-flash",
+      model: normalizeGeminiModel(clientConfig?.model),
     };
   }
 
@@ -76,7 +94,7 @@ export function resolveAIConfig(clientConfig?: AIConfig): ResolvedAIConfig {
       provider: "gemini",
       apiKey: process.env.GEMINI_API_KEY!.trim(),
       baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-      model: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+      model: normalizeGeminiModel(process.env.GEMINI_MODEL),
     };
   }
   if (serverStatus.configured && serverStatus.provider === "openai") {
@@ -114,29 +132,38 @@ export async function callAIJson<T>(
   const cfg = resolveAIConfig(clientConfig);
 
   if (cfg.provider === "gemini") {
-    const url = `${cfg.baseUrl}/models/${encodeURIComponent(cfg.model)}:generateContent`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": cfg.apiKey,
+    const requestBody = JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: systemPrompt }],
       },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemPrompt }],
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: userPrompt }],
         },
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: userPrompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.3,
-          responseMimeType: "application/json",
-        },
-      }),
+      ],
+      generationConfig: {
+        temperature: 0.3,
+        responseMimeType: "application/json",
+      },
     });
+
+    const invokeGemini = (modelName: string) =>
+      fetch(`${cfg.baseUrl}/models/${encodeURIComponent(modelName)}:generateContent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": cfg.apiKey,
+        },
+        body: requestBody,
+      });
+
+    let res = await invokeGemini(cfg.model);
+
+    // If a custom or older Gemini model is retired/unavailable, fallback automatically to gemini-flash-lite-latest
+    if (!res.ok && (res.status === 404 || res.status === 400) && cfg.model !== DEFAULT_GEMINI_MODEL) {
+      res = await invokeGemini(DEFAULT_GEMINI_MODEL);
+    }
 
     if (!res.ok) {
       const errBody = await res.text();

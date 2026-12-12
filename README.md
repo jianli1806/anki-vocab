@@ -75,7 +75,7 @@ npm run dev
   ```env
   AI_PROVIDER=gemini
   GEMINI_API_KEY=你的Gemini_Key
-  GEMINI_MODEL=gemini-2.5-flash
+  GEMINI_MODEL=gemini-flash-lite-latest
   ```
 - **使用 OpenAI / DeepSeek / 通义千问等兼容接口：**
   ```env

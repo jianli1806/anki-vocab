@@ -300,7 +300,7 @@ export function SettingsView() {
                     provider: value,
                     model:
                       value === "gemini"
-                        ? settings.ai.model || "gemini-2.5-flash"
+                        ? settings.ai.model || "gemini-flash-lite-latest"
                         : value === "openai"
                           ? settings.ai.model || "gpt-4o-mini"
                           : settings.ai.model,
@@ -398,7 +398,7 @@ export function SettingsView() {
                   updateSettings({ ai: { ...settings.ai, model: e.target.value } })
                 }
                 placeholder={
-                  settings.ai.provider === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini"
+                  settings.ai.provider === "gemini" ? "gemini-flash-lite-latest" : "gpt-4o-mini"
                 }
                 className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
               />
