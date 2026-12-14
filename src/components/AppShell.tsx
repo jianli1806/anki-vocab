@@ -50,8 +50,14 @@ export function AppShell() {
     }
   };
 
+  const isStudyTab = activeTab === "study";
+
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 dark:bg-slate-950">
+    <div
+      className={`flex flex-col md:flex-row bg-slate-50 dark:bg-slate-950 ${
+        isStudyTab ? "h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible" : "min-h-[100dvh]"
+      }`}
+    >
       {/* Desktop Left Sidebar */}
       <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 px-4 py-6">
         <div className="flex items-center gap-2.5 px-2 mb-8">
@@ -137,7 +143,7 @@ export function AppShell() {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-30 safe-top bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200/70 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between">
+      <header className="md:hidden sticky top-0 z-30 shrink-0 safe-top bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200/70 dark:border-slate-800 px-3.5 py-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-sm">
             A
@@ -180,8 +186,20 @@ export function AppShell() {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 md:pl-60 pb-24 md:pb-8">
-        <div className="px-4 py-4 sm:px-6 sm:py-6">
+      <main
+        className={`flex-1 md:pl-60 ${
+          isStudyTab
+            ? "min-h-0 flex flex-col pb-[calc(58px+env(safe-area-inset-bottom))] md:pb-8 overflow-hidden md:overflow-visible"
+            : "pb-20 md:pb-8"
+        }`}
+      >
+        <div
+          className={
+            isStudyTab
+              ? "flex-1 min-h-0 flex flex-col px-3 py-2 sm:px-6 sm:py-5"
+              : "px-3.5 py-3.5 sm:px-6 sm:py-6"
+          }
+        >
           {/* Local -> Cloud Migration Banner */}
           {hasLocalMigrationCandidate && (
             <div className="max-w-3xl mx-auto mb-4 p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm">
@@ -244,7 +262,7 @@ export function AppShell() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center py-2.5 gap-0.5 text-[11px] font-medium transition ${
+                className={`flex flex-col items-center justify-center py-1.5 gap-0.5 text-[11px] font-medium transition ${
                   active
                     ? "text-indigo-600 dark:text-indigo-400"
                     : "text-slate-500 dark:text-slate-400"
