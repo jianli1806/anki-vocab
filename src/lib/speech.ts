@@ -3,33 +3,21 @@
 /**
  * Reliable English pronunciation helper for Chrome (Android / iOS / Desktop) & Safari.
  *
- * Fixes classic Chrome Web Speech API issues:
- * 1. Never calls speechSynthesis.cancel() when idle (Chromium bug silently swallows next speak()).
- * 2. Retains a strong module-level reference to the active utterance (prevents Chrome GC abort).
- * 3. Prioritizes localService=true voices (remote Google voices often hang silently on mobile/proxies).
- * 4. Calls speechSynthesis.resume() if paused.
- * 5. Falls back automatically to HTML5 <audio> online pronunciation when browser TTS is unavailable,
- *    has no local English voice, or stalls silently.
+ * Strategy:
+ * - "auto" & "online": Synchronously plays same-origin `/api/tts` audio via a single persistent
+ *   HTMLAudioElement (supports HTTP 206 Range for iOS Chrome/Safari, zero CORS/third-party blocks,
+ *   satisfies mobile Chrome user-gesture autoplay rules). Automatically falls back to browser TTS
+ *   only if network/audio fails (e.g. offline).
+ * - "browser": Uses fixed Web Speech API (retains utterance reference, avoids unconditional cancel,
+ *   resumes paused synth, prefers local voices).
  */
 
 export type SpeechEngine = "auto" | "browser" | "online";
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let activeUtterance: SpeechSynthesisUtterance | null = null;
-let activeAudio: HTMLAudioElement | null = null;
-let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
-let speechCancelTimer: ReturnType<typeof setTimeout> | null = null;
-
-function clearTimers(): void {
-  if (fallbackTimer) {
-    clearTimeout(fallbackTimer);
-    fallbackTimer = null;
-  }
-  if (speechCancelTimer) {
-    clearTimeout(speechCancelTimer);
-    speechCancelTimer = null;
-  }
-}
+let sharedAudio: HTMLAudioElement | null = null;
+let playGeneration = 0;
 
 function loadVoices(): SpeechSynthesisVoice[] {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -49,97 +37,180 @@ if (typeof window !== "undefined" && "speechSynthesis" in window) {
   };
 }
 
-function pickLocalEnglishVoice(accent: "en-US" | "en-GB"): SpeechSynthesisVoice | null {
+function getSharedAudio(): HTMLAudioElement | null {
+  if (typeof window === "undefined" || typeof Audio === "undefined") {
+    return null;
+  }
+  if (!sharedAudio) {
+    sharedAudio = new Audio();
+    sharedAudio.preload = "auto";
+    // Required attribute for iOS inline playback
+    sharedAudio.setAttribute("playsinline", "true");
+  }
+  return sharedAudio;
+}
+
+function pickBestVoice(accent: "en-US" | "en-GB"): SpeechSynthesisVoice | null {
   const voices = loadVoices();
   if (voices.length === 0) return null;
 
   const localEnglish = voices.filter(
     (v) => v.localService && v.lang.toLowerCase().startsWith("en")
   );
-  if (localEnglish.length === 0) return null;
+  const pool =
+    localEnglish.length > 0
+      ? localEnglish
+      : voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+
+  if (pool.length === 0) return null;
 
   const preferredNames =
     accent === "en-GB"
       ? ["Daniel", "Serena", "Arthur", "Martha", "Kate", "Oliver"]
-      : ["Samantha", "Alex", "Ava", "Allison", "Aaron", "Nicky", "Microsoft Aria", "Microsoft Jenny"];
+      : ["Samantha", "Alex", "Ava", "Allison", "Aaron", "Microsoft Aria", "Microsoft Jenny"];
 
   for (const name of preferredNames) {
-    const found = localEnglish.find((v) => v.name.includes(name));
+    const found = pool.find((v) => v.name.includes(name));
     if (found) return found;
   }
 
   const normalizedAccent = accent.toLowerCase().replace("_", "-");
-  const exactLocale = localEnglish.find(
-    (v) => v.lang.toLowerCase().replace("_", "-") === normalizedAccent
+  return (
+    pool.find((v) => v.lang.toLowerCase().replace("_", "-") === normalizedAccent) ??
+    pool[0] ??
+    null
   );
-  if (exactLocale) return exactLocale;
-
-  return localEnglish[0] ?? null;
 }
 
-function pickAnyEnglishVoice(accent: "en-US" | "en-GB"): SpeechSynthesisVoice | null {
-  const local = pickLocalEnglishVoice(accent);
-  if (local) return local;
-
-  const voices = loadVoices();
-  if (voices.length === 0) return null;
-
-  const normalizedAccent = accent.toLowerCase().replace("_", "-");
-  const exactLocale = voices.find(
-    (v) => v.lang.toLowerCase().replace("_", "-") === normalizedAccent
-  );
-  if (exactLocale) return exactLocale;
-
-  return voices.find((v) => v.lang.toLowerCase().startsWith("en")) ?? null;
-}
-
-function playOnlineAudio(
+function speakWithBrowserTTS(
   text: string,
   accent: "en-US" | "en-GB",
   rate: number,
+  gen: number,
   onStart?: () => void,
-  onEnd?: () => void
+  onEnd?: () => void,
+  onError?: (reason: string) => void
 ): boolean {
-  if (typeof window === "undefined" || typeof Audio === "undefined") {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    onError?.("当前浏览器不支持 speechSynthesis");
     onEnd?.();
     return false;
   }
 
   try {
-    if (activeAudio) {
-      activeAudio.pause();
-      activeAudio.currentTime = 0;
-      activeAudio = null;
+    const synth = window.speechSynthesis;
+    if (synth.paused) {
+      synth.resume();
     }
 
-    // type=2 is US English, type=1 is UK English
-    const type = accent === "en-GB" ? 1 : 2;
-    const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text.trim())}&type=${type}`;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = accent;
+    utterance.rate = Math.min(1.5, Math.max(0.5, rate));
+    utterance.pitch = 1.0;
 
-    const audio = new Audio(url);
-    audio.playbackRate = Math.min(1.5, Math.max(0.65, rate));
-    activeAudio = audio;
+    const voice = pickBestVoice(accent);
+    if (voice) {
+      utterance.voice = voice;
+    }
 
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      if (activeAudio === audio) {
-        activeAudio = null;
-      }
+    activeUtterance = utterance;
+
+    utterance.onstart = () => {
+      if (gen !== playGeneration) return;
+      onStart?.();
+    };
+
+    utterance.onend = () => {
+      if (activeUtterance === utterance) activeUtterance = null;
+      if (gen !== playGeneration) return;
       onEnd?.();
     };
 
-    audio.onplay = () => onStart?.();
-    audio.onended = finish;
-    audio.onerror = finish;
+    utterance.onerror = (ev) => {
+      if (activeUtterance === utterance) activeUtterance = null;
+      if (gen !== playGeneration) return;
+      onError?.(`浏览器 TTS 错误: ${ev.error || "unknown"}`);
+      onEnd?.();
+    };
 
+    synth.speak(utterance);
+    return true;
+  } catch (err: unknown) {
+    onError?.(err instanceof Error ? err.message : "浏览器 TTS 异常");
+    onEnd?.();
+    return false;
+  }
+}
+
+function playSameOriginAudio(
+  text: string,
+  accent: "en-US" | "en-GB",
+  rate: number,
+  gen: number,
+  allowBrowserFallback: boolean,
+  onStart?: () => void,
+  onEnd?: () => void,
+  onError?: (reason: string) => void
+): boolean {
+  const audio = getSharedAudio();
+  if (!audio) {
+    if (allowBrowserFallback) {
+      return speakWithBrowserTTS(text, accent, rate, gen, onStart, onEnd, onError);
+    }
+    onError?.("当前环境不支持 Audio 播放");
+    onEnd?.();
+    return false;
+  }
+
+  try {
+    const url = `/api/tts?text=${encodeURIComponent(text)}&accent=${encodeURIComponent(accent)}`;
+    let settled = false;
+
+    const finish = () => {
+      if (settled || gen !== playGeneration) return;
+      settled = true;
+      onEnd?.();
+    };
+
+    const fail = (reason: string) => {
+      if (settled || gen !== playGeneration) return;
+      if (allowBrowserFallback) {
+        settled = true;
+        speakWithBrowserTTS(text, accent, rate, gen, onStart, onEnd, onError);
+        return;
+      }
+      settled = true;
+      onError?.(reason);
+      onEnd?.();
+    };
+
+    audio.onplaying = () => {
+      if (gen !== playGeneration) return;
+      onStart?.();
+    };
+    audio.onended = finish;
+    audio.onerror = () => fail("音频加载失败，请检查网络连接");
+
+    audio.pause();
+    audio.src = url;
+    audio.playbackRate = Math.min(1.5, Math.max(0.65, rate));
+    audio.currentTime = 0;
+
+    // Must call play() synchronously inside user click event for iOS/Android Chrome
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => finish());
+      playPromise.catch((err: unknown) => {
+        const msg = err instanceof Error ? `${err.name}: ${err.message}` : "浏览器拦截了音频播放";
+        fail(msg);
+      });
     }
     return true;
-  } catch {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "音频播放异常";
+    if (allowBrowserFallback) {
+      return speakWithBrowserTTS(text, accent, rate, gen, onStart, onEnd, onError);
+    }
+    onError?.(msg);
     onEnd?.();
     return false;
   }
@@ -147,21 +218,22 @@ function playOnlineAudio(
 
 export function isSpeechSupported(): boolean {
   if (typeof window === "undefined") return false;
-  return "speechSynthesis" in window || typeof Audio !== "undefined";
+  return typeof Audio !== "undefined" || "speechSynthesis" in window;
 }
 
 export function stopSpeaking(): void {
-  clearTimers();
+  playGeneration += 1;
   activeUtterance = null;
 
-  if (activeAudio) {
+  if (sharedAudio) {
     try {
-      activeAudio.pause();
-      activeAudio.currentTime = 0;
+      sharedAudio.onplaying = null;
+      sharedAudio.onended = null;
+      sharedAudio.onerror = null;
+      sharedAudio.pause();
     } catch {
-      // Ignore audio pause errors
+      // Ignore
     }
-    activeAudio = null;
   }
 
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -170,7 +242,7 @@ export function stopSpeaking(): void {
         window.speechSynthesis.cancel();
       }
     } catch {
-      // Ignore browser speech cancellation edge errors
+      // Ignore
     }
   }
 }
@@ -183,6 +255,7 @@ export function speakEnglish(
     engine?: SpeechEngine;
     onStart?: () => void;
     onEnd?: () => void;
+    onError?: (reason: string) => void;
   } = {}
 ): boolean {
   const cleanText = text.trim();
@@ -193,110 +266,29 @@ export function speakEnglish(
   const engine = options.engine ?? "auto";
 
   stopSpeaking();
+  const gen = playGeneration;
 
-  // Mode 1: Explicit online audio engine
-  if (engine === "online") {
-    return playOnlineAudio(cleanText, accent, rate, options.onStart, options.onEnd);
+  if (engine === "browser") {
+    return speakWithBrowserTTS(
+      cleanText,
+      accent,
+      rate,
+      gen,
+      options.onStart,
+      options.onEnd,
+      options.onError
+    );
   }
 
-  const hasBrowserTTS = "speechSynthesis" in window;
-  if (!hasBrowserTTS) {
-    return playOnlineAudio(cleanText, accent, rate, options.onStart, options.onEnd);
-  }
-
-  const localVoice = pickLocalEnglishVoice(accent);
-
-  // In "auto" mode: if no local English voice is available (common on Android/iOS Chrome),
-  // play online <audio> synchronously inside the click gesture so mobile autoplay never blocks it.
-  if (engine === "auto" && !localVoice) {
-    return playOnlineAudio(cleanText, accent, rate, options.onStart, options.onEnd);
-  }
-
-  // Mode 2: Browser Web Speech API with Chrome bug workarounds + automatic fallback on silent hang
-  try {
-    const synth = window.speechSynthesis;
-    if (synth.paused) {
-      synth.resume();
-    }
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = accent;
-    utterance.rate = Math.min(1.5, Math.max(0.5, rate));
-    utterance.pitch = 1.0;
-
-    const chosenVoice = localVoice ?? pickAnyEnglishVoice(accent);
-    if (chosenVoice) {
-      utterance.voice = chosenVoice;
-    }
-
-    // Keep strong reference to avoid Chrome GC abort bug
-    activeUtterance = utterance;
-
-    let started = false;
-    let settled = false;
-
-    const triggerFallback = () => {
-      if (settled) return;
-      settled = true;
-      clearTimers();
-      activeUtterance = null;
-      try {
-        synth.cancel();
-      } catch {
-        // Ignore
-      }
-      if (engine === "auto") {
-        playOnlineAudio(cleanText, accent, rate, options.onStart, options.onEnd);
-      } else {
-        options.onEnd?.();
-      }
-    };
-
-    utterance.onstart = () => {
-      started = true;
-      clearTimers();
-      options.onStart?.();
-    };
-
-    utterance.onend = () => {
-      if (settled) return;
-      settled = true;
-      clearTimers();
-      if (activeUtterance === utterance) {
-        activeUtterance = null;
-      }
-      options.onEnd?.();
-    };
-
-    utterance.onerror = () => {
-      if (!started && engine === "auto") {
-        triggerFallback();
-      } else if (!settled) {
-        settled = true;
-        clearTimers();
-        if (activeUtterance === utterance) {
-          activeUtterance = null;
-        }
-        options.onEnd?.();
-      }
-    };
-
-    // Watchdog: if Chrome silently swallows the utterance without firing onstart within 900ms, fallback
-    if (engine === "auto") {
-      fallbackTimer = setTimeout(() => {
-        if (!started && !settled) {
-          triggerFallback();
-        }
-      }, 900);
-    }
-
-    synth.speak(utterance);
-    return true;
-  } catch {
-    if (engine === "auto") {
-      return playOnlineAudio(cleanText, accent, rate, options.onStart, options.onEnd);
-    }
-    options.onEnd?.();
-    return false;
-  }
+  // Both "auto" and "online" play same-origin /api/tts synchronously on click for 100% Chrome reliability
+  return playSameOriginAudio(
+    cleanText,
+    accent,
+    rate,
+    gen,
+    engine === "auto",
+    options.onStart,
+    options.onEnd,
+    options.onError
+  );
 }

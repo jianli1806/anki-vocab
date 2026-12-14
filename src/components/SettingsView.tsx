@@ -60,6 +60,7 @@ export function SettingsView() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [speechDiag, setSpeechDiag] = useState<string | null>(null);
 
   const [stepsInput, setStepsInput] = useState(settings.learningSteps.join(", "));
   const [relearnInput, setRelearnInput] = useState(settings.relearningSteps.join(", "));
@@ -435,18 +436,28 @@ export function SettingsView() {
           </div>
           <button
             type="button"
-            onClick={() =>
-              speakEnglish("Resilient learners build lasting habits every single day.", {
+            onClick={() => {
+              setSpeechDiag("正在加载音频...");
+              speakEnglish("Resilient learners build lasting habits.", {
                 accent: settings.accent,
                 rate: settings.speechRate,
                 engine: settings.speechEngine,
-              })
-            }
+                onStart: () => setSpeechDiag("正在播放（若仍无声，请检查手机静音键或媒体音量）"),
+                onEnd: () => setSpeechDiag((curr) => (curr?.startsWith("失败") ? curr : "播放完成")),
+                onError: (reason) => setSpeechDiag(`失败：${reason}`),
+              });
+            }}
             className="px-3 py-1 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"
           >
             试听朗读
           </button>
         </div>
+
+        {speechDiag && (
+          <p className="text-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300">
+            发音状态：{speechDiag}
+          </p>
+        )}
 
         <div>
           <label className="block text-xs font-medium text-slate-500 mb-1.5">发音引擎</label>
@@ -473,7 +484,7 @@ export function SettingsView() {
             ))}
           </div>
           <p className="text-[11px] text-slate-400 mt-1">
-            智能模式会在设备无本地英文语音或 Chrome 发音异常时，自动切换在线真人发音。
+            智能模式默认通过同源 /api/tts 同步播放真人发音（兼容 iOS/Android Chrome），断网时自动切回浏览器 TTS。
           </p>
         </div>
 
