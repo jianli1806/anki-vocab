@@ -6,6 +6,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   setDoc,
@@ -249,17 +250,15 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
-  // Ensure a signed-in user with zero decks gets a starter deck if they have no local migration
+  // Ignore built-in starter seed cards when checking for unmigrated local user cards
   const hasLocalMigrationCandidate = useMemo(() => {
     if (!user || migrationDismissed) return false;
     const rawLocal = getRawLocalDataForMigration();
-    const localCardIds = new Set(rawLocal.cards.map((c) => c.id));
+    const userLocalCards = rawLocal.cards.filter(
+      (c) => c.deckId !== "deck_starter" && !c.id.startsWith("card_starter_")
+    );
     const cloudCardIds = new Set(cards.map((c) => c.id));
-    let unmigrated = 0;
-    for (const id of localCardIds) {
-      if (!cloudCardIds.has(id)) unmigrated += 1;
-    }
-    return unmigrated > 0;
+    return userLocalCards.some((c) => !cloudCardIds.has(c.id));
   }, [user, cards, migrationDismissed]);
 
   const migrateLocalToCloud = useCallback(async () => {
@@ -294,6 +293,12 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
       batch.set(doc(db, "users", user.uid, "stats", dateKey), stripUndefined(st as unknown as Record<string, unknown>), { merge: true });
     }
 
+    batch.set(
+      doc(db, "users", user.uid, "meta", "init"),
+      { initialized: true, updatedAt: Date.now() },
+      { merge: true }
+    );
+
     await batch.commit();
     setMigrationDismissed(true);
     return count;
@@ -324,7 +329,17 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
       if (user) {
         const db = getFirebaseDb();
         if (db) {
-          await setDoc(doc(db, "users", user.uid, "decks", deck.id), stripUndefined(deck as unknown as Record<string, unknown>));
+          const batch = writeBatch(db);
+          batch.set(
+            doc(db, "users", user.uid, "decks", deck.id),
+            stripUndefined(deck as unknown as Record<string, unknown>)
+          );
+          batch.set(
+            doc(db, "users", user.uid, "meta", "init"),
+            { initialized: true, updatedAt: now },
+            { merge: true }
+          );
+          await batch.commit();
           return deck;
         }
       }
@@ -368,6 +383,11 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
           // Delete deck and its cards in chunks (Firestore batch limit 500)
           const batch = writeBatch(db);
           batch.delete(doc(db, "users", user.uid, "decks", deckId));
+          batch.set(
+            doc(db, "users", user.uid, "meta", "init"),
+            { initialized: true, updatedAt: Date.now() },
+            { merge: true }
+          );
           for (const c of deckCards.slice(0, 450)) {
             batch.delete(doc(db, "users", user.uid, "cards", c.id));
           }
@@ -663,26 +683,51 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
     [user]
   );
 
-  // If signed-in user has no decks at all and no local migration pending, offer a default deck seamlessly on first creation
+  // Seed starter deck ONLY ONCE for a brand-new cloud account that has never been initialized
   useEffect(() => {
     if (!user || syncStatus !== "synced") return;
-    if (decks.length === 0 && cards.length === 0 && !hasLocalMigrationCandidate) {
-      const db = getFirebaseDb();
-      if (!db) return;
-      getDocs(collection(db, "users", user.uid, "decks")).then((snap) => {
-        if (snap.empty) {
+    if (decks.length > 0 || cards.length > 0 || hasLocalMigrationCandidate) return;
+
+    const db = getFirebaseDb();
+    if (!db) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const initRef = doc(db, "users", user.uid, "meta", "init");
+        const initSnap = await getDoc(initRef);
+        if (cancelled || initSnap.exists()) return;
+
+        const decksSnap = await getDocs(collection(db, "users", user.uid, "decks"));
+        if (cancelled) return;
+
+        const batch = writeBatch(db);
+        batch.set(initRef, { initialized: true, initializedAt: Date.now() }, { merge: true });
+
+        if (decksSnap.empty) {
           const seed = createDefaultSeedData();
-          const batch = writeBatch(db);
           for (const d of seed.decks) {
-            batch.set(doc(db, "users", user.uid, "decks", d.id), stripUndefined(d as unknown as Record<string, unknown>));
+            batch.set(
+              doc(db, "users", user.uid, "decks", d.id),
+              stripUndefined(d as unknown as Record<string, unknown>)
+            );
           }
           for (const c of seed.cards) {
-            batch.set(doc(db, "users", user.uid, "cards", c.id), stripUndefined(c as unknown as Record<string, unknown>));
+            batch.set(
+              doc(db, "users", user.uid, "cards", c.id),
+              stripUndefined(c as unknown as Record<string, unknown>)
+            );
           }
-          batch.commit().catch(() => {});
         }
-      });
-    }
+        await batch.commit();
+      } catch {
+        // Ignore transient offline errors during initial check
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [user, syncStatus, decks.length, cards.length, hasLocalMigrationCandidate]);
 
   const value = useMemo<VocabContextValue>(
