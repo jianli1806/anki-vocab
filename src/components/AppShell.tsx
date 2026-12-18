@@ -196,8 +196,8 @@ export function AppShell() {
         <div
           className={
             isStudyTab
-              ? "flex-1 min-h-0 flex flex-col px-3 py-2 sm:px-6 sm:py-5"
-              : "px-3.5 py-3.5 sm:px-6 sm:py-6"
+              ? "flex-1 min-h-0 flex flex-col px-4 py-3 sm:px-6 sm:py-5"
+              : "px-4 py-4 sm:px-6 sm:py-6"
           }
         >
           {/* Local -> Cloud Migration Banner */}

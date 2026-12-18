@@ -332,8 +332,8 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
   return (
     <div className="w-full max-w-2xl mx-auto flex-1 min-h-0 flex flex-col md:min-h-[calc(100vh-5rem)]">
       {/* Top Deck Selector & Anki Queue Counters */}
-      <div className="shrink-0 flex items-center justify-between gap-2 mb-2 sm:mb-4">
-        <div className="flex items-center gap-1.5 min-w-0">
+      <div className="shrink-0 flex items-center justify-between gap-2 mb-3 sm:mb-4">
+        <div className="flex items-center gap-2 min-w-0">
           <select
             value={activeDeckId}
             onChange={(e) => {
@@ -341,7 +341,7 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
               setRevealed(false);
               lastAutoSpokenCardId.current = null;
             }}
-            className="px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-medium rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[160px] sm:max-w-[220px] truncate"
+            className="px-3 py-1.5 text-sm font-medium rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[170px] sm:max-w-[220px] truncate"
           >
             <option value="all">全部词库 ({cards.length})</option>
             {decks.map((deck) => (
@@ -356,7 +356,7 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
               type="button"
               onClick={handleUndo}
               title="撤销上一次评分 (Ctrl+Z)"
-              className="inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               撤销
@@ -365,7 +365,7 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
         </div>
 
         {/* Classic Anki 3-color due counters */}
-        <div className="shrink-0 flex items-center gap-2 sm:gap-3 text-xs font-semibold bg-white dark:bg-slate-900 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+        <div className="shrink-0 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 px-3 py-1.5 sm:px-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <span className="text-sky-600 dark:text-sky-400" title="今日待学新词">
             新 {queue.counts.newCount}
           </span>
@@ -425,12 +425,12 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
       ) : (
         <div className="flex-1 min-h-0 flex flex-col">
           {/* Card Surface (scrolls internally only if content overflows; bottom rating buttons stay fixed in view) */}
-          <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-card p-4 sm:p-7 flex flex-col relative overflow-hidden">
+          <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-card p-5 sm:p-8 flex flex-col relative overflow-hidden">
             {/* Card Header Metadata */}
             <div className="shrink-0 flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`px-2 py-0.5 rounded-full font-medium shrink-0 ${STATE_BADGE[currentCard.state].className}`}
+                  className={`px-2.5 py-0.5 rounded-full font-medium shrink-0 ${STATE_BADGE[currentCard.state].className}`}
                 >
                   {STATE_BADGE[currentCard.state].label}
                 </span>
@@ -439,7 +439,7 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
                 </span>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {/* Accent quick toggle */}
                 <button
                   type="button"
@@ -448,7 +448,7 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
                       accent: settings.accent === "en-US" ? "en-GB" : "en-US",
                     })
                   }
-                  className="px-2 py-0.5 sm:py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium"
                   title="切换美式/英式发音"
                 >
                   {settings.accent === "en-US" ? "美音" : "英音"}
@@ -456,7 +456,7 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
                 <button
                   type="button"
                   onClick={() => setEditingCard(currentCard)}
-                  className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                   title="编辑此卡片"
                 >
                   <Edit3 className="w-4 h-4" />
@@ -464,29 +464,29 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
               </div>
             </div>
 
-            {/* Front Section: compacts smoothly when revealed so mobile never needs to scroll */}
+            {/* Front Section: generous typography, cleanly compacts on reveal */}
             <div
               onClick={() => {
                 if (!revealed) setRevealed(true);
               }}
               className={`shrink-0 text-center transition-all ${
                 revealed
-                  ? "pt-2 pb-2.5 sm:py-4"
-                  : "my-auto py-6 sm:py-10 cursor-pointer select-none"
+                  ? "pt-3 pb-4 sm:py-5"
+                  : "my-auto py-8 sm:py-12 cursor-pointer select-none"
               }`}
             >
               <h1
                 className={`font-bold tracking-tight text-slate-900 dark:text-white break-words transition-all ${
-                  revealed ? "text-2xl sm:text-4xl" : "text-3xl sm:text-5xl"
+                  revealed ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl"
                 }`}
               >
                 {currentCard.word}
               </h1>
 
               {revealed ? (
-                <div className="mt-1.5 flex items-center justify-center flex-wrap gap-2">
+                <div className="mt-2 flex items-center justify-center flex-wrap gap-2.5">
                   {currentCard.phonetic && (
-                    <span className="text-xs sm:text-base text-slate-500 dark:text-slate-400 font-mono">
+                    <span className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-mono">
                       {currentCard.phonetic}
                     </span>
                   )}
@@ -497,25 +497,25 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
                       handleSpeak(currentCard.word, "word");
                     }}
                     disabled={!speechAvailable}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition ${
                       speakingTarget === "word"
                         ? "bg-indigo-600 text-white shadow-sm"
                         : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
                     } disabled:opacity-40`}
                   >
-                    <Volume2 className={`w-3.5 h-3.5 ${speakingTarget === "word" ? "animate-pulse" : ""}`} />
+                    <Volume2 className={`w-4 h-4 ${speakingTarget === "word" ? "animate-pulse" : ""}`} />
                     {speakingTarget === "word" ? "朗读中" : "发音"}
                   </button>
                 </div>
               ) : (
                 <>
                   {settings.showPhoneticOnFront && currentCard.phonetic && (
-                    <p className="mt-2 text-sm sm:text-lg text-slate-500 dark:text-slate-400 font-mono">
+                    <p className="mt-3 text-base sm:text-lg text-slate-500 dark:text-slate-400 font-mono">
                       {currentCard.phonetic}
                     </p>
                   )}
 
-                  <div className="mt-4 sm:mt-5 flex items-center justify-center gap-2">
+                  <div className="mt-6 flex items-center justify-center gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -523,7 +523,7 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
                         handleSpeak(currentCard.word, "word");
                       }}
                       disabled={!speechAvailable}
-                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition ${
+                      className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-medium transition ${
                         speakingTarget === "word"
                           ? "bg-indigo-600 text-white shadow-md scale-105"
                           : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
@@ -534,76 +534,68 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
                     </button>
                   </div>
 
-                  <p className="mt-6 sm:mt-8 text-xs text-slate-400 dark:text-slate-500">
-                    点击卡片或下方按钮查看释义、例句与同义词
+                  <p className="mt-8 text-sm text-slate-400 dark:text-slate-500">
+                    点击卡片或下方按钮查看答案
                   </p>
                 </>
               )}
             </div>
 
-            {/* Back Section (Revealed) - scrolls internally if extra long */}
+            {/* Back Section (Revealed) - airy typography, scrolls smoothly inside card only if needed */}
             {revealed && (
-              <div className="animate-reveal flex-1 min-h-0 overflow-y-auto border-t border-slate-100 dark:border-slate-800 pt-2.5 sm:pt-4 space-y-2.5 sm:space-y-3.5 pr-0.5">
-                {/* Chinese Meaning */}
-                <div className="bg-slate-50 dark:bg-slate-800/70 rounded-xl sm:rounded-2xl px-3 py-2 sm:px-4 sm:py-3">
-                  <div className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mb-0.5">
-                    中文释义
-                  </div>
-                  <div className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 leading-snug">
-                    {currentCard.partOfSpeech &&
-                      !currentCard.meaning.startsWith(currentCard.partOfSpeech) && (
-                        <span className="inline-block mr-1.5 px-1.5 py-0.5 text-[11px] font-mono rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
-                          {currentCard.partOfSpeech}
-                        </span>
-                      )}
-                    {currentCard.meaning || "（暂无释义，可点击下方 AI 生成）"}
-                  </div>
+              <div className="animate-reveal flex-1 min-h-0 overflow-y-auto border-t border-slate-100 dark:border-slate-800 pt-4 sm:pt-5 space-y-4 sm:space-y-5 pr-0.5">
+                {/* Chinese Meaning - prominent, uncluttered */}
+                <div className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
+                  {currentCard.partOfSpeech &&
+                    !currentCard.meaning.startsWith(currentCard.partOfSpeech) && (
+                      <span className="inline-block mr-2 px-2 py-0.5 text-xs sm:text-sm font-mono align-middle rounded-md bg-indigo-50 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">
+                        {currentCard.partOfSpeech}
+                      </span>
+                    )}
+                  {currentCard.meaning || "（暂无释义，可点击下方 AI 生成）"}
                 </div>
 
                 {/* Example Sentence + Translation */}
                 {currentCard.example ? (
-                  <div className="bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100/80 dark:border-indigo-900/40 rounded-xl sm:rounded-2xl px-3 py-2 sm:px-4 sm:py-3">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
-                        例句
-                      </span>
+                  <div className="border-l-[3px] border-indigo-400/80 dark:border-indigo-500/70 pl-3.5 py-0.5 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <p className="text-[15px] sm:text-base text-slate-800 dark:text-slate-100 leading-relaxed flex-1">
+                        {highlightWordInSentence(currentCard.example, currentCard.word)}
+                      </p>
                       <button
                         type="button"
                         onClick={() => handleSpeak(currentCard.example!, "example")}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition ${
+                        className={`shrink-0 mt-0.5 p-2 rounded-full transition ${
                           speakingTarget === "example"
                             ? "bg-indigo-600 text-white"
-                            : "text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
+                            : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
                         }`}
+                        title="朗读例句"
                       >
-                        <Volume2 className="w-3 h-3" />
-                        读例句
+                        <Volume2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed">
-                      {highlightWordInSentence(currentCard.example, currentCard.word)}
-                    </p>
                     {currentCard.exampleTranslation && (
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      <p className="text-sm sm:text-[15px] text-slate-500 dark:text-slate-400 leading-relaxed">
                         {currentCard.exampleTranslation}
                       </p>
                     )}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-3 text-center">
+                  <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 p-4 text-center">
                     {enrichError && (
-                      <p className="text-xs text-rose-500 mb-1.5">{enrichError}</p>
+                      <p className="text-xs text-rose-500 mb-2">{enrichError}</p>
                     )}
                     <button
                       type="button"
                       onClick={handleEnrichCurrentCard}
                       disabled={enrichingSingle}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 text-xs font-medium disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 text-sm font-medium disabled:opacity-50"
                     >
                       {enrichingSingle ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <Sparkles className="w-4 h-4" />
                       )}
                       {enrichingSingle ? "AI 正在生成..." : "AI 生成音标、例句与同义词"}
                     </button>
@@ -612,22 +604,22 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
 
                 {/* Synonyms (1-2) */}
                 {currentCard.synonyms && currentCard.synonyms.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mr-0.5">
-                      同义词:
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span className="text-xs sm:text-sm font-medium text-slate-400 dark:text-slate-500">
+                      同义词
                     </span>
                     {currentCard.synonyms.slice(0, 2).map((syn, idx) => (
                       <button
                         key={`${syn.word}-${idx}`}
                         type="button"
                         onClick={() => handleSpeak(syn.word, `syn-${idx}`)}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
                         title="点击朗读同义词"
                       >
-                        <Volume2 className="w-3 h-3 text-indigo-500" />
+                        <Volume2 className="w-3.5 h-3.5 text-indigo-500" />
                         <span className="font-semibold">{syn.word}</span>
                         {syn.meaning && (
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
                             {syn.meaning}
                           </span>
                         )}
@@ -637,7 +629,7 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
                 )}
 
                 {currentCard.note && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-1.5 rounded-xl">
+                  <p className="text-sm text-slate-600 dark:text-slate-400 bg-amber-50/70 dark:bg-amber-950/20 px-3.5 py-2.5 rounded-xl leading-relaxed">
                     笔记：{currentCard.note}
                   </p>
                 )}
@@ -646,27 +638,27 @@ export function StudyView({ onNavigateImport, onNavigateLibrary }: StudyViewProp
           </div>
 
           {/* Bottom Controls: pinned directly above bottom tab bar, zero page scrolling required */}
-          <div className="shrink-0 mt-2.5 sm:mt-4">
+          <div className="shrink-0 mt-3 sm:mt-4">
             {!revealed ? (
               <button
                 type="button"
                 onClick={() => setRevealed(true)}
-                className="w-full py-3.5 sm:py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 transition"
+                className="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 transition"
               >
-                <Eye className="w-4 h-4 sm:w-5 sm:h-5" />
+                <Eye className="w-5 h-5" />
                 显示答案
               </button>
             ) : (
-              <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+              <div className="grid grid-cols-4 gap-2 sm:gap-3">
                 {ratingButtons.map((btn) => (
                   <button
                     key={btn.rating}
                     type="button"
                     onClick={() => handleRate(btn.rating)}
-                    className={`flex flex-col items-center justify-center py-2.5 sm:py-3.5 px-1 rounded-xl sm:rounded-2xl border font-semibold transition ${btn.colorClass}`}
+                    className={`flex flex-col items-center justify-center py-3 sm:py-3.5 px-1 rounded-2xl border font-semibold transition ${btn.colorClass}`}
                   >
-                    <span className="text-sm sm:text-base leading-tight">{btn.label}</span>
-                    <span className="text-[11px] sm:text-xs opacity-80 mt-0.5 font-normal">
+                    <span className="text-[15px] sm:text-base leading-tight">{btn.label}</span>
+                    <span className="text-xs opacity-80 mt-0.5 font-normal">
                       {ratingPreviews?.[btn.rating].label}
                     </span>
                   </button>
